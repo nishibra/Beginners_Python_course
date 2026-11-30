@@ -7,6 +7,8 @@
 
 近藤科学の専用ソフト「**ICS3.5/3.6 Manager**」と**Dual USBアダプターHS**を使って、サーボ内のEEPROMに直接書き込む方法です。
 
+[ICS3.5/3.6 Manager](https://kondo-robot.com/faq/how-to-use_ics3-5-manager)
+
 * **準備するもの**
 * Dual USBアダプターHS（またはICS USBアダプターHS）
 * サーボ用電源（6.0V〜7.4Vのバッテリーや安定化電源）
