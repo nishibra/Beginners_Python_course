@@ -1,6 +1,12 @@
 # Serial通信とは
 
-シリアル通信とは、伝送路を1本または少数使って、データを1ビットずつ順番に送受信する通信方式です。複数ビットを同時に送る「パラレル通信」と対比されます。 [1] (https://www.contec.com/jp/support/basic-knowledge/daq-control/serial-communicatin/), [2] (https://ja.wikipedia.org/wiki/%E3%82%B7%E3%83%AA%E3%82%A2%E3%83%AB%E9%80%9A%E4%BF%A1), [3] (https://emb.macnica.co.jp/articles/8191/)
+シリアル通信とは、伝送路を1本または少数使って、データを1ビットずつ順番に送受信する通信方式です。複数ビットを同時に送る「パラレル通信」と対比されます。
+
+[1] (https://www.contec.com/jp/support/basic-knowledge/daq-control/serial-communicatin/)
+
+[2] (https://ja.wikipedia.org/wiki/%E3%82%B7%E3%83%AA%E3%82%A2%E3%83%AB%E9%80%9A%E4%BF%A1)
+
+[3] (https://emb.macnica.co.jp/articles/8191/)
 
 主な特徴とメリット・デメリット
 
