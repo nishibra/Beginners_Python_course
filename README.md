@@ -64,7 +64,7 @@ I2C,IMUについて解説しました。
 オイラー角の取得、クォータニオンの取得などPrompt例を参考にコードを作成しました。
 最後に今後の活用を目的にMujocoをインストールし、IMUデータをもとにIMUを3D画像で表示しました。
 
-[講座動画](https://studio.youtube.com/video/6UJTTnRxG5U/edit)
+[講座動画](https://youtu.be/6UJTTnRxG5U)
 
 
 
