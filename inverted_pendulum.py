@@ -108,7 +108,7 @@ if initial_pos is not None and initial_pos > 0:
         search_speed = -slow_speed
 
     # 右モーター低速回転開始
-    drive(search_speed, 0)
+    drive(-search_speed, 0)
 
     # 7500到達チェックループ
     while True:
