@@ -113,7 +113,7 @@ while True:
         print("5FH read error")
 
     time.sleep_ms(10)
----
+```
 
 ## コントローラーの設定
 
