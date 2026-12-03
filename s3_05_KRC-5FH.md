@@ -18,8 +18,6 @@
 * **Dual USBアダプターHS**（近藤科学純正）
 * 本体スイッチを **「ICS」側** に切り替えて、KRR-5FHのICSポート（3ピン）と接続します。
 
-
-
 ---
 
 ### 3. 基本的な使い方（ボーレート変更の手順）
@@ -34,25 +32,9 @@ Dual USBアダプターHSのスイッチを「ICS」にし、KRR-5FHとPCをUSB�
 設定変更後、KRR-5FHの電源を入れ直すと新しい通信速度で動作します。
 
 
-
-
 ## プログラム
 
-
-仕様（`UART(1)`、`tx=Pin(8)`、`rx=Pin(9)`、およびKRR-5FHのUART高速モード標準である **`baudrate=1250000`**（1.25Mbps））に変更した完全なMicroPythonコードです。
-
-※リクエスト文の本文には `125000` とありましたが、コード記載の `1250000`（1.25Mbps・近藤科学ICS/UARTの標準高速レート）に合わせて作成しています。
-
-### 変更された配線（UART1使用）
-
-| KRR-5FH 受信機 | Raspberry Pi Pico | 備考 |
-| --- | --- | --- |
-| **GND** | **GND** (例: 13番ピンなど) | 共通GND |
-| **VCC** | **3V3** (36番ピン) または **VBUS** | ※5Vの場合はレベル変換必須 |
-| **TX** (送信) | **GP9 (UART1 RX)** (12番ピン) | 受信機の送信 → Picoの受信 |
-| **RX** (受信) | **GP8 (UART1 TX)** (11番ピン) | 受信機の受信 → Picoの送信 |
-
----
+通信テストプログラム
 
 ### MicroPython コード（UART1 / 1250000bps 対応版）
 
@@ -152,140 +134,199 @@ Picoの `TX (GP8)` と `RX (GP9)` を使う場合、以下のいずれかの配�
 
 ### 3. MicroPython EEPROM書き換えコード
 
-現在のボーレート（初期値 `115200` bps）で接続してEEPROM全64バイトを読み出し、ボーレート設定箇所を `0x00`（`1250000` bps）に書き換えた後、実際に `1250000` bps で通信できるか検証するコードです。
-
-※KRR-5FHのファームウェアバージョンにより、ボーレート格納アドレス（インデックス）が `26` 番目（`0x1A`）または `27` 番目（`0x1B`）の場合があります。以下のコードは**まず現在のEEPROMの中身をすべて画面に表示し、現在のボーレート値（`0x0A` = 115200）が入っている位置を自動検出して書き換える**安全な仕様にしています。
+現在のボーレートで接続してEEPROM全64バイトを読み出し、ボーレート設定箇所を `0x00`（`1250000` bps）に書き換えるコードです。
 
 ```python
-
 #!/usr/bin/env micropython
 from machine import Pin, UART
 import time
 
-# KRR-5FHのICS ID（固定値 31）
-KRR_ID = 31
 
-# 66バイトフレーム内のボーレート設定インデックス
-IDX_BAUD_H = 28  # 上位4bit (0x00)
-IDX_BAUD_L = 29  # 下位4bit (0x00: 1250000bps, 0x01: 625000bps, 0x0A: 115200bps)
+class KRR5FHBaudChanger:
+    # KRR-5FH 対応ボーレートとEEPROM設定コード
+    BAUD_OPTIONS = {
+        "1": (115200,  0x0A),
+        "2": (625000,  0x01),
+        "3": (1250000, 0x00),
+    }
+    CODE_TO_BAUD = {
+        0x0A: 115200,
+        0x01: 625000,
+        0x00: 1250000,
+    }
+    SCAN_BAUDS = [1250000, 625000, 115200]
 
-BAUD_LIST = [115200, 625000, 1250000]
-CODE_TO_BAUD = {0x00: 1250000, 0x01: 625000, 0x0A: 115200}
+    def __init__(self, uart_id=1, tx_pin=8, rx_pin=9):
+        self.uart_id = uart_id
+        self.tx_pin = tx_pin
+        self.rx_pin = rx_pin
+        self.con = None
 
-def init_uart(baud):
-    con = UART(1, baudrate=baud, tx=Pin(8), rx=Pin(9))
-    con.init(bits=8, parity=0, stop=1, timeout=100)
-    time.sleep_ms(30)
-    while con.any():
-        con.read()
-    return con
+    def init_uart(self, baud):
+        """指定したボーレートでUARTを初期化する"""
+        if self.con is not None:
+            try:
+                self.con.deinit()
+            except Exception:
+                pass
+        self.con = UART(
+            self.uart_id,
+            baudrate=baud,
+            tx=Pin(self.tx_pin),
+            rx=Pin(self.rx_pin),
+            bits=8,
+            parity=0,
+            stop=1,
+            timeout=100,
+        )
+        time.sleep_ms(30)
+        self._clear_rx()
 
-def read_memory_66(con, sid=KRR_ID):
-    """EEPROMを66バイトフレーム（ヘッダ2B + データ64B）で読み出す"""
-    while con.any():
-        con.read()
+    def _clear_rx(self):
+        while self.con.any():
+            self.con.read()
 
-    cmd = bytearray([0xA0 | (sid & 0x1F), 0x00])
-    con.write(cmd)
-    time.sleep_ms(40)
+    def read_krr_eeprom(self, sid=31):
+        """KRR-5FHのEEPROM（6バイトフレーム）を読み出す"""
+        self._clear_rx()
+        target = sid & 0x1F
+        self.con.write(bytearray([0xA0 | target, 0x00]))
+        time.sleep_ms(30)
 
-    res = con.read()
-    if not res:
+        res = self.con.read()
+        if not res:
+            return None
+
+        # エコーバックなし(6B) / エコーバックあり(8B) の両方に対応
+        expected_hdr = bytes([0x20 | target, 0x00])
+        if len(res) == 6 and res[0:2] == expected_hdr:
+            return bytearray(res)
+        elif len(res) == 8 and res[2:4] == expected_hdr:
+            return bytearray(res[2:8])
         return None
 
-    # エコーバックあり(68B) / なし(66B) の両方に対応して末尾66バイトを取得
-    if len(res) == 66:
-        return bytearray(res)
-    elif len(res) >= 68:
-        return bytearray(res[-66:])
-    return None
+    def write_krr_eeprom(self, frame6, sid=31):
+        """KRR-5FHのEEPROM（6バイトフレーム）を書き込む"""
+        if len(frame6) != 6:
+            return False
 
-def write_memory_66(con, frame66, sid=KRR_ID):
-    """66バイトフレームをEEPROMへ書き込み、ACK応答を検証する"""
-    if len(frame66) != 66:
+        self._clear_rx()
+        target = sid & 0x1F
+        frame6[0] = 0xC0 | target  # 0xDF (0xC0 | 31)
+        frame6[1] = 0x00
+        self.con.write(frame6)
+
+        # EEPROM書き込み完了待ち
+        time.sleep_ms(300)
+        res = self.con.read()
+        self._clear_rx()
+
+        if not res:
+            return False
+
+        # ACK応答 [0x40|ID, 0x00] (= [0x5F, 0x00]) を検証
+        expected_ack = bytes([0x40 | target, 0x00])
+        if len(res) == 2 and res == expected_ack:
+            return True
+        if len(res) == 8 and res[6:8] == expected_ack:
+            return True
         return False
 
-    while con.any():
-        con.read()
+    def scan_krr5fh(self):
+        """全ボーレートをスキャンして現在のボーレートとEEPROM内容を検出する"""
+        for baud in self.SCAN_BAUDS:
+            self.init_uart(baud)
 
-    target = sid & 0x1F
-    frame66[0] = 0xC0 | target  # 0xDF (0xC0 | 31)
-    frame66[1] = 0x00
-    con.write(frame66)
+            # まずIDスキャン(0xFF)でIDを特定（通常は31）
+            self.con.write(bytearray([0xFF, 0x00, 0x00, 0x00]))
+            time.sleep_ms(20)
+            res = self.con.read()
 
-    # EEPROM書き込み完了まで待機
-    time.sleep(1.0)
-    res = con.read()
-    while con.any():
-        con.read()
+            sid = 31
+            if res:
+                if len(res) == 1:
+                    sid = res[0] & 0x1F
+                elif len(res) == 5 and res[0:4] == b'\xff\x00\x00\x00':
+                    sid = res[4] & 0x1F
 
-    if not res:
-        return False
+            # KRR-5FHの6バイトEEPROMを読み出して確定
+            frame = self.read_krr_eeprom(sid)
+            if frame is not None:
+                return sid, baud, frame
 
-    # サーボ/受信機からのACK応答 [0x40|ID, 0x00] (= [0x5F, 0x00]) を検証
-    expected_ack = bytes([0x40 | target, 0x00])
-    if len(res) == 68 and res[-2:] == expected_ack:
-        return True
-    if len(res) == 2 and res == expected_ack:
-        return True
-    if len(res) == 68 and (res[-2] & 0xE0) == 0x40:
-        return True
-    return False
+        return None, None, None
 
-def scan_krr5fh():
-    """現在のボーレートを自動スキャンしてKRR-5FHを検出する"""
-    for baud in BAUD_LIST:
-        con = init_uart(baud)
-        frame = read_memory_66(con, KRR_ID)
-        if frame is not None:
-            print(f"[検出成功] KRR-5FH (ID={KRR_ID}) を {baud} bps で検出しました。")
-            return con, baud, frame
-    return None, None, None
 
 def main():
-    print("=== KRR-5FH ボーレート変更ツール (1250000bps 設定) ===")
-    con, current_baud, frame = scan_krr5fh()
+    tool = KRR5FHBaudChanger(uart_id=1, tx_pin=8, rx_pin=9)
 
+    print("=== KRR-5FH（受信機）ボーレート自動検出＆変更ツール ===")
+    print("KRR-5FHをスキャンしています...")
+
+    sid, current_baud, frame = tool.scan_krr5fh()
     if frame is None:
-        print("エラー: KRR-5FHから応答がありません。GP8(TX)/GP9(RX)/GNDの配線と電源を確認してください。")
+        print("エラー: KRR-5FHから応答がありません。配線(GP8/GP9/GND)と電源を確認してください。")
         return
 
-    # 現在のEEPROMバックアップを表示
-    print("現在のEEPROMデータ (66バイト):")
-    print([hex(b) for b in frame])
+    curr_code = ((frame[2] & 0x0F) << 4) | (frame[3] & 0x0F)
+    ee_id = ((frame[4] & 0x0F) << 4) | (frame[5] & 0x0F)
 
-    curr_code = ((frame[IDX_BAUD_H] & 0x0F) << 4) | (frame[IDX_BAUD_L] & 0x0F)
-    print(f"現在のボーレート設定値 (Index 28,29): 0x{curr_code:02X} ({CODE_TO_BAUD.get(curr_code, current_baud)} bps)")
+    print(f"\n[検出成功] KRR-5FH (ID: {sid} / EEPROM内ID: {ee_id})")
+    print(f"現在のボーレート: {current_baud} bps (設定コード: 0x{curr_code:02X})")
+    print(f"現在の生データ  : {[hex(b) for b in frame]}")
 
-    # ボーレートを 0x00 (1250000 bps) に変更
-    frame[IDX_BAUD_H] = 0x00
-    frame[IDX_BAUD_L] = 0x00
+    print("\n変更先のボーレートを番号で選択してください:")
+    print("  1: 115200 bps (標準)")
+    print("  2: 625000 bps (中速)")
+    print("  3: 1250000 bps (高速)")
+    print("  q: キャンセル")
 
-    print("\nEEPROMへ 1250000bps (0x00) を書き込んでいます...")
-    if not write_memory_66(con, frame, KRR_ID):
+    choice = input("選択 >> ").strip().lower()
+    if choice == "q":
+        print("キャンセルしました。")
+        return
+    if choice not in tool.BAUD_OPTIONS:
+        print("無効な選択です。終了します。")
+        return
+
+    target_baud, target_code = tool.BAUD_OPTIONS[choice]
+    if target_baud == current_baud:
+        print(f"すでに {target_baud} bps に設定されています。")
+        return
+
+    # ID(frame[4], frame[5])はそのまま維持し、ボーレート設定(frame[2], frame[3])のみ変更
+    frame[2] = 0x00
+    frame[3] = target_code
+
+    print(f"\n{current_baud} bps -> {target_baud} bps (0x{target_code:02X}) を書き込んでいます...")
+    if not tool.write_krr_eeprom(frame, sid):
         print("エラー: 書き込み完了応答(ACK)が確認できませんでした。")
         return
 
-    print("[書き込み成功] KRR-5FHの電源を一度OFFにしてからONにし直してください。")
-    print("電源再投入後、1250000 bps での通信確認を行います（15秒間待機）...")
+    # 再起動前のEEPROM内容読み出し確認（再起動までは旧ボーレートで動作）
+    verify_pre = tool.read_krr_eeprom(sid)
+    if verify_pre:
+        print(f"[書き込み完了] EEPROM内容: {[hex(b) for b in verify_pre]}")
 
-    # 再起動後は新しいボーレートで動作するため 1250000bps で待機
-    con_fast = init_uart(1250000)
+    print(f"\n★ KRR-5FHの電源を一度OFFにしてからONにし直してください。")
+    print(f"電源再投入後、{target_baud} bps での通信確認を行います（15秒間待機）...")
+
+    tool.init_uart(target_baud)
     for i in range(15):
         time.sleep(1)
-        verify = read_memory_66(con_fast, KRR_ID)
-        if verify is not None and verify[IDX_BAUD_H] == 0x00 and verify[IDX_BAUD_L] == 0x00:
-            print(f"\n【完了】1250000 bps での再接続と設定反映を確認しました！")
+        verify_post = tool.read_krr_eeprom(sid)
+        if verify_post is not None and verify_post[3] == target_code:
+            print(f"\n【完了】{target_baud} bps への変更と再起動後の通信を確認しました！")
             return
         print(f"再起動待機中... ({i + 1}/15秒)")
 
-    print("\nタイムアウト: 電源を入れ直した後に、通常の1250000bps受信コードで動作確認してください。")
+    print("\nタイムアウト: 電源を入れ直した後に再度このスクリプトを実行すると、新しいボーレートで検出されます。")
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     main()
 
 ```
-
 ---
 
 ### 4. 実行手順
