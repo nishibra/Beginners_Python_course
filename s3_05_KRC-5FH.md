@@ -113,6 +113,7 @@ while True:
         print("5FH read error")
 
     time.sleep_ms(10)
+
 ```
 
 ## コントローラーの設定
@@ -120,7 +121,6 @@ while True:
 近藤科学の無線受信機 **KRR-5FH**（KRC-5FHとペアで使用する受信機側）のEEPROMを書き換えて、通信速度（ボーレート）を **1.25Mbps（1250000bps）** に変更するためのMicroPythonコードと手順です。
 
 ※EEPROMのデータは電源を切っても保持されるため、一度書き換えに成功すれば以降は常に1.25Mbpsで起動します。
-```
 
 ### 1. EEPROM書き換えの仕組み（ICS / UART 共通プロトコル）
 
