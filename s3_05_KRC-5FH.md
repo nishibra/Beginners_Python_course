@@ -56,7 +56,7 @@ Dual USBアダプターHSのスイッチを「ICS」にし、KRR-5FHとPCをUSB�
 
 ### MicroPython コード（UART1 / 1250000bps 対応版）
 
-```
+```python
 #!/usr/bin/env micropython
 from machine import UART, Pin
 import time
