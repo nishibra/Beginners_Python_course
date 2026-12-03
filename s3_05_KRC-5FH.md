@@ -56,108 +56,64 @@ Dual USBアダプターHSのスイッチを「ICS」にし、KRR-5FHとPCをUSB�
 
 ### MicroPython コード（UART1 / 1250000bps 対応版）
 
-```python
+```
+#!/usr/bin/env micropython
 from machine import UART, Pin
 import time
 
-# ご指定のUART1設定 (TX=GP8, RX=GP9, 1.25Mbps, 8bit, パリティ偶数, ストップビット1)
-uart = UART(1, baudrate=1250000, tx=Pin(8), rx=Pin(9), bits=8, parity=0, stop=1)
+# UART1初期化 (TX=GP8, RX=GP9, 1250000bps, 8bit, パリティ偶数, ストップビット1)
+uart = UART(1, baudrate=1250000, tx=Pin(8), rx=Pin(9))
+uart.init(bits=8, parity=0, stop=1, timeout=50)
 
-# ボタンのビットマスク定義 (Byte 1)
-BTN1_UP     = 0x01
-BTN1_DOWN   = 0x02
-BTN1_RIGHT  = 0x04
-BTN1_LEFT   = 0x08
-BTN1_TRI    = 0x10  # △ボタン
-BTN1_CROSS  = 0x20  # ×ボタン
-BTN1_CIRCLE = 0x40  # ○ボタン
+# KRR-5FH ボタンデータ要求コマンド (ID=31: 0xA0 | 0x1F = 0xBF)
+CMD_GET_5FH = bytearray([0xBF, 0x7F, 0x00, 0x02])
 
-# ボタンのビットマスク定義 (Byte 2)
-BTN2_SQUARE = 0x01  # □ボタン
-BTN2_L1     = 0x02
-BTN2_L2     = 0x04
-BTN2_R1     = 0x08
-BTN2_R2     = 0x10
-BTN2_START  = 0x20
-BTN2_SELECT = 0x40
+# ボタンビットマスク定義 (b2: 十字キー側)
+BTN2_UP    = 0x0001  # 1
+BTN2_DOWN  = 0x0002  # 2
+BTN2_LEFT  = 0x0004  # 4 (※環境により左右逆の場合あり)
+BTN2_RIGHT = 0x0008  # 8
 
-def parse_krc5fh(data):
-    """8バイトの受信データを解析して辞書で返す"""
-    # ヘッダ確認 (0x80)
-    if data[0] != 0x80:
-        return None
-    
-    # チェックサム確認 (Byte0〜Byte6の合計の下位7ビット)
-    checksum = sum(data[0:7]) & 0x7F
-    if checksum != data[7]:
-        return None
+def get_krc5fh():
+    """KRR-5FHからボタンデータ (b1, b2) を取得する"""
+    # 受信バッファにゴミが残っていればクリア（パケットずれ防止）
+    while uart.any():
+        uart.read()
 
-    btn1 = data[1]
-    btn2 = data[2]
-    
-    pressed = []
-    if btn1 & BTN1_UP:     pressed.append("UP")
-    if btn1 & BTN1_DOWN:   pressed.append("DOWN")
-    if btn1 & BTN1_RIGHT:  pressed.append("RIGHT")
-    if btn1 & BTN1_LEFT:   pressed.append("LEFT")
-    if btn1 & BTN1_TRI:    pressed.append("TRIANGLE")
-    if btn1 & BTN1_CROSS:  pressed.append("CROSS")
-    if btn1 & BTN1_CIRCLE: pressed.append("CIRCLE")
-    
-    if btn2 & BTN2_SQUARE: pressed.append("SQUARE")
-    if btn2 & BTN2_L1:     pressed.append("L1")
-    if btn2 & BTN2_L2:     pressed.append("L2")
-    if btn2 & BTN2_R1:     pressed.append("R1")
-    if btn2 & BTN2_R2:     pressed.append("R2")
-    if btn2 & BTN2_START:  pressed.append("START")
-    if btn2 & BTN2_SELECT: pressed.append("SELECT")
+    # 要求コマンド送信 (4バイト)
+    uart.write(CMD_GET_5FH)
 
-    # アナログスティック値 (中央64を基準に -64 〜 +63 に変換)
-    lx = data[3] - 64
-    ly = data[4] - 64
-    rx = data[5] - 64
-    ry = data[6] - 64
+    # エコーバック4バイト + 応答4バイト = 計8バイトを読み取り
+    buf_read = uart.read(8)
 
-    return {
-        "buttons": pressed,
-        "L_stick": (lx, ly),
-        "R_stick": (rx, ry)
-    }
+    if buf_read is not None and len(buf_read) == 8:
+        b1 = (buf_read[4] << 8) | buf_read[5]
+        b2 = (buf_read[6] << 8) | buf_read[7]
+        return b1, b2
+    else:
+        return None, None
 
-print("KRC-5FH 受信待機中 (UART1 / 1250000bps)...")
-
-buffer = bytearray()
+print("KRC-5FH 受信開始 (1250000bps / ICSモード)...")
+time.sleep(0.2)
 
 while True:
-    if uart.any():
-        raw = uart.read()
-        if raw:
-            buffer.extend(raw)
-            
-            while len(buffer) >= 8:
-                # 先頭バイトがヘッダ(0x80)になるまで読み飛ばして同期
-                if buffer[0] != 0x80:
-                    buffer.pop(0)
-                    continue
-                
-                packet = buffer[:8]
-                result = parse_krc5fh(packet)
-                
-                if result:
-                    buffer = buffer[8:]
-                    # 入力がある時だけコンソールに出力（デッドゾーン: 5）
-                    if (result["buttons"] or 
-                        abs(result["L_stick"][0]) > 5 or abs(result["L_stick"][1]) > 5 or
-                        abs(result["R_stick"][0]) > 5 or abs(result["R_stick"][1]) > 5):
-                        print(f"Buttons: {result['buttons']} | L: {result['L_stick']} | R: {result['R_stick']}")
-                else:
-                    # チェックサム不一致時は1バイトずらして再同期
-                    buffer.pop(0)
-                    
-    time.sleep_ms(5)
+    b1, b2 = get_krc5fh()
 
-```
+    if b1 is not None:
+        # いずれかのボタンが押されている時だけ表示
+        if b1 != 0 or b2 != 0:
+            dirs = []
+            if b2 & BTN2_UP:    dirs.append("UP")
+            if b2 & BTN2_DOWN:  dirs.append("DOWN")
+            if b2 & BTN2_LEFT:  dirs.append("LEFT")
+            if b2 & BTN2_RIGHT: dirs.append("RIGHT")
 
+            print(f"b1(a): {b1:5d} ({b1:#06x} / {b1:#018b}) | b2(b): {b2:5d} ({b2:#06x}) {dirs}")
+    else:
+        print("5FH read error")
+
+    time.sleep_ms(10)
+---
 
 ## コントローラーの設定
 
