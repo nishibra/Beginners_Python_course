@@ -168,13 +168,15 @@ KXR-R2B ローバー型B（操縦タイプ）をお持ちの方はケース付�
 ---
 ### 倒立伸子のサンプルプログラム
 本講座の最終目的は倒立伸子を立たせることにあります。
-倒立伸子を行うには以下の3つのプログラムをコピーしてinverted_pendulum.pyを走らせれば動きます。
+倒立伸子を行うには以下の4つのプログラムをコピーしてinverted_pendulum.pyを走らせれば動きます。
 
 https://github.com/nishibra/Beginners_Python_course/blob/main/inverted_pendulum.py
 
 https://github.com/nishibra/ROBO-ONE_Beginners_auto/blob/main/example/krs/krs_driver_v2_0.py
 
 https://github.com/nishibra/ROBO-ONE_Beginners_auto/blob/main/example/imu/bno055.py
+
+https://github.com/nishibra/ROBO-ONE_Beginners_auto/blob/main/example/imu/bno055_base.py
 
 動画も準備しましたのでご確認ください。
 
