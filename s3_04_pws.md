@@ -69,13 +69,30 @@
 
 ## 車輪を動かす
 
+### デージーチェン内につながっているサーボをスキャンする。
+
+krs/krs_scanner_all.py
+
 ### KRS Driver ver2.1
 
-KRS用のICS 3.6 プロトコルを網羅したクラス化したドライバーでモータを回してみます。
+KRS用のICS 3.6 プロトコルを網羅したクラス化したドライバーでモータを回してみます。前後左右に移動する方法を解説します。
 
-- 音楽を演奏してみます。
+krs/krs_driver_v2_1.py
+
+### 音楽の演奏
+
+krs/sakura.py
+
+krs/BlingBangBangBorn.py
+
+### 設定ツール
+
+krs/KRStools
+
+krs/5FHtools
 
 - 加減速する
+- 速度を求める
 - 距離を求める
 - 30度ターンする
 
