@@ -41,5 +41,5 @@ init_bno055()
 
 while True:
     roll, pitch, heading = get_euler()
-    print(f"{roll:.2f},{pitch:.2f},{heading:.2f}")
+    print(f"{heading:.2f},{pitch:.2f},{roll:.2f}")
     time.sleep(0.02)
