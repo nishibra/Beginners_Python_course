@@ -182,7 +182,7 @@ self_valanced/krs_driver_v2_1.py
 
 [バッテリーの搭載方法の動画](https://www.youtube.com/shorts/iMbI3NlN2XE)
 
-[倒立伸子の起動方法の動画](https://www.youtube.com/shorts/-9KEfCPN4So)
+[倒立伸子の起動の動画](https://www.youtube.com/shorts/-9KEfCPN4So)
 
 [さくらさくらの動画](https://www.youtube.com/shorts/tJsVaGnLgdk)
 
@@ -192,6 +192,5 @@ self_valanced/inverted_pendulum_5FH.py
 
 [5FHで倒立伸子の動画](https://www.youtube.com/shorts/XOrGJ-T40ps)
 
-
-
+[Mujocoで倒立伸子の動画](https://www.youtube.com/shorts/r22IGAXjX2I)
 
