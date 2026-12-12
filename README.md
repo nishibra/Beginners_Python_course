@@ -172,11 +172,9 @@ KXR-R2B ローバー型B（操縦タイプ）をお持ちの方はケース付�
 
 self_valancedフォルダーに掲載しました。
 
-self_valanced/bno055_gm.py
-
-self_valanced/inverted_pendulum.py
-
-self_valanced/krs_driver_v2_1.py
+- self_valanced/bno055_gm.py
+- self_valanced/inverted_pendulum.py
+- self_valanced/krs_driver_v2_1.py
 
 動画も準備しましたのでご確認ください。
 
