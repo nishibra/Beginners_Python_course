@@ -168,23 +168,29 @@ KXR-R2B ローバー型B（操縦タイプ）をお持ちの方はケース付�
 ---
 ### 倒立伸子のサンプルプログラム
 本講座の最終目的は倒立伸子を立たせることにあります。
-倒立伸子を行うには以下の4つのプログラムをコピーしてinverted_pendulum.pyを走らせれば動きます。
+倒立伸子を行うには以下の3つのプログラムをコピーしてinverted_pendulum.pyを走らせれば動きます。
 
 self_valancedフォルダーに掲載しました。
 
-https://github.com/nishibra/Beginners_Python_course/blob/main/inverted_pendulum.py
+self_valanced/bno055_gm.py
 
-https://github.com/nishibra/ROBO-ONE_Beginners_auto/blob/main/example/krs/krs_driver_v2_0.py
+self_valanced/inverted_pendulum.py
 
-https://github.com/nishibra/ROBO-ONE_Beginners_auto/blob/main/example/imu/bno055.py
-
-https://github.com/nishibra/ROBO-ONE_Beginners_auto/blob/main/example/imu/bno055_base.py
+self_valanced/krs_driver_v2_1.py
 
 動画も準備しましたのでご確認ください。
 
 [バッテリーの搭載方法の動画](https://www.youtube.com/shorts/iMbI3NlN2XE)
 
 [倒立伸子の起動方法の動画](https://www.youtube.com/shorts/-9KEfCPN4So)
+
+[さくらさくらの動画](https://www.youtube.com/shorts/tJsVaGnLgdk)
+
+近藤科学のKRC-5FHを使用する場合は以下のコードをご参照ください。
+
+self_valanced/inverted_pendulum_5FH.py
+
+[5FHで倒立伸子の動画](https://www.youtube.com/shorts/XOrGJ-T40ps)
 
 
 
