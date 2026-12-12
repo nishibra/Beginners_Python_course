@@ -191,5 +191,7 @@ self_valanced/inverted_pendulum_5FH.py
 
 [5FHで倒立伸子の動画](https://www.youtube.com/shorts/XOrGJ-T40ps)
 
+倒立伸子のシミュレーションもできます。
+
 [Mujocoで倒立伸子の動画](https://www.youtube.com/shorts/r22IGAXjX2I)
 
