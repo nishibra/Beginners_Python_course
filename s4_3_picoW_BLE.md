@@ -139,8 +139,6 @@ if __name__ == "__main__":
     ble_dev.loop()
 ```
 
-[cite: 1, 3]
-
 ---
 
 ### 3. Windows PC側のコード（`pc_ble_control.py`）
@@ -202,8 +200,6 @@ async def main():
 if __name__ == "__main__":
     asyncio.run(main())
 ```
-
-[cite: 1, 3]
 
 ---
 
