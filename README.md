@@ -162,7 +162,7 @@ KXR-R2B ローバー型B（操縦タイプ）をお持ちの方はケース付�
 
 ![ボディとタイヤセット](pics/bodyParts.jpg)
 
-#### [B005] ボディとタイヤ+KRS3301(中古2個)組み立て済みセット(5セットのみ　￥4,950.-税込、送料込み、講座参加者価格)
+#### ~~[B005] ボディとタイヤ+KRS3301(中古2個)組み立て済みセット(5セットのみ　￥4,950.-税込、送料込み、講座参加者価格)~~
 
 ![ボディとタイヤセット](https://github.com/nishibra/ROBO-ONE_Beginners_VisionAI/blob/main/pics_mech/body.jpg)
 
