@@ -174,7 +174,7 @@ KXR-R2B ローバー型B（操縦タイプ）をお持ちの方はケース付�
 
 #### [B006] アーム+KRS3301(中古2個)組み立て済みセット(3セットのみ　￥3,300.-税込、送料無料、講座参加者価格)
 
-![ボディとタイヤセット](https://github.com/nishibra/ROBO-ONE_Beginners_VisionAI/blob/main/pics_mech/arm_set.jpg)
+![アームセット](https://github.com/nishibra/ROBO-ONE_Beginners_VisionAI/blob/main/pics_mech/arm_set.jpg)
 
 ---
 ### 倒立伸子のサンプルプログラム
